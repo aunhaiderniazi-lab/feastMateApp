@@ -8,7 +8,7 @@ const tokenFor = (user) => jwt.sign(
     { expiresIn: '7d' }
 );
 
-const register = async (req, res) => {
+const register = async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
         if (!name || !email || !password) {
@@ -30,11 +30,11 @@ const register = async (req, res) => {
             token: tokenFor(user)
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const login = async (req, res) => {
+const login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
         const user = await User.findOne({ email: String(email || '').toLowerCase().trim() });
@@ -46,7 +46,7 @@ const login = async (req, res) => {
             token: tokenFor(user)
         });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 

@@ -3,7 +3,7 @@ const GroupOrder = require('../models/GroupOrder');
 const Order = require('../models/Order');
 const Food = require('../models/Food');
 
-const createRoom = async (req, res) => {
+const createRoom = async (req, res, next) => {
     try {
         const hostId = req.user?._id;
         const hostName = req.user?.name?.trim();
@@ -33,11 +33,11 @@ const createRoom = async (req, res) => {
         res.status(201).json({ message: 'Group Order Room Created!', room: newRoom });
     } catch (error) {
         console.error('Backend Create Room Error:', error);
-        res.status(500).json({ message: 'Server Error creating room', error: error.message });
+        next(error);
     }
 };
 
-const joinRoom = async (req, res) => {
+const joinRoom = async (req, res, next) => {
     try {
         const { memberName } = req.body;
         const roomCode = req.params.roomCode || req.body.roomCode;
@@ -56,11 +56,11 @@ const joinRoom = async (req, res) => {
         }
         res.status(200).json({ message: 'Joined Room Successfully!', room });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const addItemToGroupCart = async (req, res) => {
+const addItemToGroupCart = async (req, res, next) => {
     try {
         const { foodId, qty = 1 } = req.body;
         const roomCode = req.params.roomCode || req.body.roomCode;
@@ -91,11 +91,11 @@ const addItemToGroupCart = async (req, res) => {
         await room.save();
         res.status(200).json({ message: 'Item added to group cart!', room });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const removeItemFromGroupCart = async (req, res) => {
+const removeItemFromGroupCart = async (req, res, next) => {
     try {
         const itemIndex = Number(req.params.itemIndex ?? req.body.itemIndex);
         const roomCode = req.params.roomCode || req.body.roomCode;
@@ -115,11 +115,11 @@ const removeItemFromGroupCart = async (req, res) => {
         await room.save();
         res.status(200).json({ message: 'Group cart updated!', room });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const getRoomDetails = async (req, res) => {
+const getRoomDetails = async (req, res, next) => {
     try {
         const roomCode = req.params.roomCode.toUpperCase().trim();
         const room = await GroupOrder.findOne({ roomCode });
@@ -130,11 +130,11 @@ const getRoomDetails = async (req, res) => {
         if (!isMember) return res.status(403).json({ message: 'You are not a member of this room.' });
         res.status(200).json(room);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const checkoutGroupOrder = async (req, res) => {
+const checkoutGroupOrder = async (req, res, next) => {
     try {
         const { address, paymentMethod } = req.body;
         const roomCode = req.params.roomCode || req.body.roomCode;
@@ -166,7 +166,7 @@ const checkoutGroupOrder = async (req, res) => {
         const claimed = await GroupOrder.findOneAndUpdate(
             { _id: room._id, status: 'Active' },
             { $set: { status: 'Placed' } },
-            { new: true }
+            { returnDocument: 'after' }
         );
         if (!claimed) {
             return res.status(409).json({ message: 'This group order was already placed.' });
@@ -183,7 +183,7 @@ const checkoutGroupOrder = async (req, res) => {
         res.status(201).json({ message: 'Group Order Placed Successfully!', order: newOrder });
     } catch (error) {
         console.error('DETAILED CHECKOUT ERROR:', error);
-        res.status(500).json({ message: 'Server Error during group checkout', error: error.message });
+        next(error);
     }
 };
 

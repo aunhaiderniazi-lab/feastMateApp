@@ -1,15 +1,15 @@
 const Food = require('../models/Food');
 
-const getFoods = async (req, res) => {
+const getFoods = async (req, res, next) => {
     try {
         const foods = await Food.find({}).sort({ createdAt: -1 });
         res.status(200).json(foods);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const addFoodItem = async (req, res) => {
+const addFoodItem = async (req, res, next) => {
     try {
         const { name, price, description, image, category } = req.body;
         if (!name || price === undefined || price === '' || !category) {
@@ -29,11 +29,11 @@ const addFoodItem = async (req, res) => {
         await newFood.save();
         res.status(201).json({ message: 'Food item added successfully!', food: newFood });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const deleteFoodItem = async (req, res) => {
+const deleteFoodItem = async (req, res, next) => {
     try {
         const { id } = req.params;
         const deletedFood = await Food.findByIdAndDelete(id);
@@ -42,7 +42,7 @@ const deleteFoodItem = async (req, res) => {
         }
         res.status(200).json({ message: 'Food item deleted successfully!' });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 

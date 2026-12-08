@@ -99,7 +99,7 @@ async function buildOrderHistoryReply(userId) {
     return `Your recent orders:\n${list}`;
 }
 
-const handleChat = async (req, res) => {
+const handleChat = async (req, res, next) => {
     try {
         const { message } = req.body;
         if (!message || !message.trim()) {
@@ -129,7 +129,7 @@ const handleChat = async (req, res) => {
         res.status(200).json({ reply, intent, confidence });
     } catch (error) {
         console.error('Chatbot Error:', error);
-        res.status(500).json({ message: 'AI Assistant temporarily unavailable', error: error.message });
+        next(error);
     }
 };
 

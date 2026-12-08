@@ -1,14 +1,12 @@
 const Order = require('../models/Order');
 const Food = require('../models/Food');
 
-const placeOrder = async (req, res) => {
+const placeOrder = async (req, res, next) => {
     try {
         const { items, address, paymentMethod } = req.body;
-        const userId = req.user ? req.user._id : req.body.userId;
-
-        if (!userId) {
-            return res.status(401).json({ message: 'Please log in to place an order' });
-        }
+        // The route is protected, so the caller identity always comes from the
+        // verified JWT. Never accept a userId from the request body.
+        const userId = req.user._id;
         if (!items || !Array.isArray(items) || items.length === 0) {
             return res.status(400).json({ message: 'Cart is empty' });
         }
@@ -44,11 +42,11 @@ const placeOrder = async (req, res) => {
 
         res.status(201).json({ message: 'Order placed successfully!', order: newOrder });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const getUserOrders = async (req, res) => {
+const getUserOrders = async (req, res, next) => {
     try {
         const { userId } = req.params;
         if (req.user && req.user.role !== 'admin' && req.user._id.toString() !== userId) {
@@ -57,20 +55,20 @@ const getUserOrders = async (req, res) => {
         const orders = await Order.find({ user: userId }).sort({ createdAt: -1 });
         res.status(200).json(orders);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const getAllOrders = async (req, res) => {
+const getAllOrders = async (req, res, next) => {
     try {
         const orders = await Order.find().populate('user', 'name email').sort({ createdAt: -1 });
         res.status(200).json(orders);
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
-const updateOrderStatus = async (req, res) => {
+const updateOrderStatus = async (req, res, next) => {
     try {
         const { id } = req.params;
         const { status } = req.body;
@@ -84,7 +82,7 @@ const updateOrderStatus = async (req, res) => {
         }
         res.status(200).json({ message: 'Order status updated successfully!', order: updatedOrder });
     } catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+        next(error);
     }
 };
 
