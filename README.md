@@ -1,118 +1,117 @@
-# feastMateApp
+﻿# FeastMate 🍔
 
-A full-stack food ordering platform: a React menu client, an Express + MongoDB REST API, and a Flask NLP assistant that answers menu, price and order questions.
+A full-stack food ordering web app: **React (Vite) frontend + Express/MongoDB API + optional Flask NLP chatbot**. Includes menu browsing, cart, auth (email/password + Google via Firebase), orders, group ordering/bill split, admin menu/order tools, and a chat widget.
 
-## Project status
+> Repo: https://github.com/aunhaiderniazi-lab/feastMateApp
 
-Be precise about what is wired end to end versus what exists only in the API.
+## What’s inside
 
-| Area | Backend | Web client |
-| :--- | :--- | :--- |
-| Menu browsing + category filters | ✅ | ✅ |
-| Cart | ✅ (in-memory, client side) | ✅ |
-| Chat assistant | ✅ | ✅ |
-| Auth (register / login, JWT) | ✅ | ⏳ API only |
-| Place order | ✅ | ⏳ API only |
-| Order history / status | ✅ | ⏳ API only |
-| Group ordering + bill splitting | ✅ | ⏳ API only |
-| Admin (add/remove menu items, update order status) | ✅ | ⏳ API only |
+| Area | Status |
+|---|---|
+| Menu browsing + category filters | ✅ |
+| Cart (client-side) | ✅ |
+| Place order / order history / status | ✅ (API + UI) |
+| Auth (register/login, JWT) | ✅ |
+| Google sign-in (Firebase) | ✅ (needs your Firebase keys in `.env`) |
+| Group order room + shared cart + split bill | ✅ (API + UI) |
+| Admin: add/remove menu items, update order status | ✅ (API + UI) |
+| Chat assistant (menu/price/order help) | ✅ (ML service optional; rule fallback built in) |
+| Menu images | ✅ local generic food photos (`frontend/public/menu/`) |
 
-The ⏳ rows are implemented and tested at the API layer, but the React client does not have screens for them yet. The chatbot tells users this honestly instead of pointing at buttons that do not exist.
+## Tech stack
 
-## Architecture
+- **Frontend:** React 18, Vite 6, React Router, Axios (`frontend/`, port **5173**)
+- **Backend:** Node.js (>=18), Express 5, Mongoose/MongoDB, JWT, bcrypt, helmet, rate-limit (`backend/`, port **5000**)
+- **Auth:** Firebase Web SDK (client) + Firebase Admin SDK (server token verification)
+- **Chatbot (optional):** Python/Flask + scikit-learn (`chatbot_ml/`, port **5001**)
 
-| Directory | Stack | Port | Description |
-| :--- | :--- | :--- | :--- |
-| `backend/` | Node.js, Express 5, MongoDB (Mongoose) | 5000 | REST API for auth, menu items, orders, group orders and the chatbot proxy |
-| `chatbot_ml/` | Python, Flask, scikit-learn | 5001 | Intent classifier (TF-IDF + Logistic Regression) trained on `intents.json` |
-| `frontend/` | React 18, Vite 6, Axios | 5173 | Menu with category filters, cart and chat widget |
+## Quick start (Windows, simplest)
 
-## Requirements
+**Prerequisite:** Node.js 18+.
 
-- Node.js **18 or newer** (the chatbot proxy uses the global `fetch`)
-- MongoDB running locally, or a MongoDB Atlas connection string
-- Python **3.10 or newer** for the chatbot service
+1. Clone and install:
+   ```powershell
+   git clone https://github.com/aunhaiderniazi-lab/feastMateApp.git
+   cd feastMateApp
+   cd backend; npm install; cd ..\frontend; npm install; cd ..
+   ```
+2. Create env files:
+   ```powershell
+   Copy-Item backend\.env.example backend\.env
+   Copy-Item frontend\.env.example frontend\.env
+   ```
+   The default `backend/.env` works for local dev (uses a local/in-memory Mongo via the dev DB script and a dev JWT secret). Change `JWT_SECRET` for any real use.
+3. Run it (one command):
+   ```powershell
+   .\run-feastmate.ps1
+   ```
+   This starts an in-memory MongoDB, the backend, and the frontend, then opens the app.
 
-## Setup
+Open: **http://127.0.0.1:5173/**  (API: http://localhost:5000/health)
 
-### 1. Backend (`backend/`)
+> The server **auto-seeds** the menu (14 items) and a default admin when the DB is empty, so the menu shows up on a fresh run.
 
-```bash
+## Run manually (3 terminals)
+
+```powershell
+# 1) Dev database (in-memory MongoDB)
 cd backend
-npm install
+npm run db
+
+# 2) API
+cd backend
+node server.js
+
+# 3) Frontend
+cd frontend
+npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-Copy `.env.example` to `.env` and fill it in:
+## Default admin (local dev)
 
-```env
-PORT=5000
-MONGO_URI=mongodb://localhost:27017/feastmate
-JWT_SECRET=replace_with_a_strong_random_secret
-CHATBOT_ML_URL=http://localhost:5001
-SEED_ADMIN_EMAIL=admin@feastmate.com
-SEED_ADMIN_PASSWORD=replace_with_a_strong_admin_password
-```
+- Email: `admin@feastmate.com`
+- Password: value of `SEED_ADMIN_PASSWORD` in `backend/.env` (default in `.env.example`: `replace_with_a_strong_admin_password` — set your own)
 
-Then seed the sample menu and the admin account, and start the API:
+## Google sign-in (Firebase) — optional
 
-```bash
-npm run seed
-npm run dev
-```
+Google login is already wired; it activates when you add keys:
 
-The API is up when `http://localhost:5000/` returns `FeastMateApp API is running successfully!`.
+1. Create a Firebase project, add a **Web app**, enable **Google** sign-in, and authorize `localhost` + `127.0.0.1`.
+2. Put web config in `frontend/.env` (`VITE_FIREBASE_*` values from Firebase console).
+3. Generate a service-account key and set `FIREBASE_SERVICE_ACCOUNT=<entire json on one line>` in `backend/.env`.
+4. Restart backend/frontend.
 
-### 2. Chatbot (`chatbot_ml/`)
+Details: see [`FIRBASE-SETUP.md`](FIRBASE-SETUP.md). **Never commit** `.env` or any `*firebase-adminsdk*.json` key (already gitignored).
+
+## Optional: chatbot ML service
 
 ```bash
 cd chatbot_ml
 pip install -r requirements.txt
-python train.py   # writes model.joblib
+python train.py   # optional; app.py can train if model missing
 python app.py     # http://localhost:5001
 ```
+If it’s not running, the backend falls back to a built-in rule-based responder.
 
-`app.py` trains the model automatically on first run if `model.joblib` is missing, so `train.py` is optional.
+## Useful commands
 
-If the ML service is unreachable, the backend falls back to a regex-based intent classifier, so the chat still answers instead of erroring.
-
-### 3. Frontend (`frontend/`)
-
-```bash
-cd frontend
-npm install
-npm run dev
+```powershell
+cd backend; npm test        # API tests (node --test)
+cd backend; npm run seed    # (re)seed menu/admin manually
 ```
 
-Open `http://localhost:5173`. To point the client at a non-default API, copy `.env.example` to `.env` and set `VITE_API_URL`.
+## API (summary)
 
-## API endpoints
+- `GET /health` · `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/google`
+- `GET /api/foods` · `POST/DELETE /api/foods` (admin)
+- `POST /api/orders/place` · `GET /api/orders/user/:userId` · `GET /api/orders/all` (admin) · `PUT /api/orders/:id/status` (admin)
+- `POST /api/group-orders/rooms` (+ join/items/checkout)
+- `POST /api/chat/message`
 
-| Method | Path | Auth | Purpose |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | — | health check |
-| `POST` | `/api/auth/register` | — | create a user |
-| `POST` | `/api/auth/login` | — | get a JWT |
-| `GET` | `/api/foods` | — | list menu items |
-| `POST` | `/api/foods/add` | admin | add a menu item |
-| `DELETE` | `/api/foods/:id` | admin | remove a menu item |
-| `POST` | `/api/orders/place` | user | place an order |
-| `GET` | `/api/orders/user/:userId` | user | your orders |
-| `GET` | `/api/orders/all` | admin | all orders |
-| `PUT` | `/api/orders/:id/status` | admin | update order status |
-| `POST` | `/api/group-orders/rooms` | user | create a group order room |
-| `POST` | `/api/group-orders/rooms/:roomCode/join` | user | join a room |
-| `POST` | `/api/group-orders/rooms/:roomCode/items` | user | add an item to the shared cart |
-| `DELETE` | `/api/group-orders/rooms/:roomCode/items/:itemIndex` | user | remove an item |
-| `GET` | `/api/group-orders/rooms/:roomCode` | user | room details and split totals |
-| `POST` | `/api/group-orders/rooms/:roomCode/checkout` | user | checkout the shared cart |
-| `POST` | `/api/chat/message` | optional | chatbot reply |
+## Notes
 
-## Roadmap
-
-1. Login and registration screens, storing the JWT in the client.
-2. Cart page and checkout form wired to `POST /api/orders/place`.
-3. Group order screens: create room, join by code, shared cart, split bill.
-4. Admin dashboard for menu management and order status.
+- `.env` files and service-account keys are gitignored — keep secrets out of git.
+- The in-memory dev DB is ephemeral; auto-seed restores the menu on each start.
 
 ## License
 

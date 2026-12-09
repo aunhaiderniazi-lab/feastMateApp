@@ -1,5 +1,6 @@
-# Starts the FeastMate app: in-memory MongoDB + backend + frontend, then opens the browser.
-$repo = "D:\feastMateApp-fixed"
+﻿# Starts the FeastMate app: in-memory MongoDB + backend + frontend, then opens the browser.
+# Run from the repo root:  powershell -ExecutionPolicy Bypass -File .\run-feastmate.ps1
+$repo = $PSScriptRoot
 $backend = Join-Path $repo "backend"
 $frontend = Join-Path $repo "frontend"
 
