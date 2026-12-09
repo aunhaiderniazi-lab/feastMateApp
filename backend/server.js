@@ -1,7 +1,8 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 
 const mongoose = require('mongoose');
 const app = require('./app');
+const { seedIfEmpty } = require('./seedData');
 
 const PORT = process.env.PORT || 5000;
 
@@ -18,6 +19,13 @@ async function start() {
         // Fail loudly instead of serving traffic that cannot reach the database.
         console.error('MongoDB connection failed:', error.message);
         process.exit(1);
+    }
+
+    // Auto-seed menu/admin when DB is empty (handy for in-memory/local dev).
+    try {
+        await seedIfEmpty();
+    } catch (e) {
+        console.warn('Seed skipped:', e.message);
     }
 
     const server = app.listen(PORT, () => {
