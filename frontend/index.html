@@ -1980,5 +1980,175 @@ input:focus,textarea:focus,select:focus{box-shadow:0 0 0 4px rgba(215,255,95,.35
   <body>
     
     <div id="root"></div>
-  </body>
+  
+<style id="fm-interactions-css">
+/* FM-INTERACTIONS */
+.fm-hold{position:relative;overflow:hidden;isolation:isolate;--fm-fill:0%;}
+.fm-hold::before{content:"";position:absolute;inset:0;width:var(--fm-fill);background:linear-gradient(90deg,rgba(215,255,95,.55),rgba(255,90,61,.35));transition:width .06s linear;z-index:0;}
+.fm-hold>*{position:relative;z-index:1}
+.fm-hold.fm-hold--done{--fm-fill:100%}
+
+.fm-spinner-check{display:inline-flex;align-items:center;gap:10px;font-weight:700}
+.fm-spinner{width:22px;height:22px;border:3px solid rgba(20,24,22,.18);border-top-color:#141816;border-radius:50%;animation:fmspin .8s linear infinite;flex:0 0 auto}
+.fm-check{width:24px;height:24px;display:inline-block;flex:0 0 auto}
+.fm-check svg{width:24px;height:24px;display:block}
+.fm-check circle{stroke:#1f9a6a;stroke-width:2.5;fill:rgba(31,154,106,.12);stroke-dasharray:72;stroke-dashoffset:72;animation:fm-pop .35s ease forwards}
+.fm-check path{stroke:#1f9a6a;stroke-width:2.8;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:fm-draw .35s .25s ease forwards}
+@keyframes fmspin{to{transform:rotate(360deg)}}
+@keyframes fm-pop{to{stroke-dashoffset:0}}
+@keyframes fm-draw{to{stroke-dashoffset:0}}
+
+.fm-slide-wrap{margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.fm-slide-label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#2f3a35;margin:0 0 8px;text-align:center}
+.fm-slide{position:relative;height:58px;border-radius:999px;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 2px 10px rgba(30,50,40,.08),0 8px 20px rgba(30,50,40,.08);overflow:hidden;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.fm-slide-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(215,255,95,.75),rgba(255,120,90,.55));border-radius:999px}
+.fm-slide-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:#2f3a35;pointer-events:none;transition:opacity .2s}
+.fm-slide-thumb{position:absolute;top:4px;left:4px;width:50px;height:50px;border-radius:50%;background:linear-gradient(180deg,#ff6d57,#e24b34);border:1px solid rgba(255,255,255,.6);box-shadow:0 8px 18px rgba(255,90,61,.35),inset 0 1px 0 rgba(255,255,255,.6);display:grid;place-items:center;color:#fff;cursor:grab;z-index:2;transition:transform .05s linear}
+.fm-slide-thumb:active{cursor:grabbing}
+.fm-slide-thumb svg{width:22px;height:22px}
+.fm-slide.done .fm-slide-text{opacity:0}
+.fm-slide.done .fm-slide-thumb{background:linear-gradient(180deg,#47c28b,#1f9a6a)}
+
+.fm-grow-overlay{position:fixed;inset:auto;z-index:9999;pointer-events:none;opacity:0;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%, rgba(215,255,95,.35), transparent 35%), rgba(244,249,243,.72);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%);border:1px solid rgba(255,255,255,.7);box-shadow:0 30px 90px rgba(30,50,40,.25);overflow:hidden;transition:left .35s cubic-bezier(.2,.8,.2,1),top .35s cubic-bezier(.2,.8,.2,1),width .35s cubic-bezier(.2,.8,.2,1),height .35s cubic-bezier(.2,.8,.2,1),border-radius .35s,opacity .2s}
+.fm-grow-overlay.active{pointer-events:auto;opacity:1;inset:0 !important;width:100% !important;height:100% !important;border-radius:0 !important}
+.fm-grow-inner{text-align:center;padding:32px;transform:scale(.92);opacity:0;transition:transform .35s .15s ease,opacity .35s .15s ease}
+.fm-grow-overlay.active .fm-grow-inner{transform:scale(1);opacity:1}
+.fm-grow-title{font-family:"Anton",Impact,sans-serif;font-size:clamp(36px,7vw,88px);text-transform:uppercase;line-height:.95;margin:14px 0 10px;color:#141816}
+.fm-grow-sub{font-size:16px;color:#3a4a44;margin:0;font-family:"Space Grotesk",sans-serif}
+.fm-grow-icon{display:flex;justify-content:center;align-items:center;min-height:72px}
+.fm-grow-icon .fm-spinner{width:56px;height:56px;border-width:4px}
+.fm-grow-icon .fm-check{width:72px;height:72px}
+.fm-grow-icon .fm-check svg{width:72px;height:72px}
+.fm-grow-icon .fm-check circle{stroke-dasharray:220;stroke-dashoffset:220}
+.fm-grow-icon .fm-check path{stroke-dasharray:60;stroke-dashoffset:60;stroke-width:3.2}
+.fm-grow-close{margin-top:24px}
+</style>
+<div class="fm-grow-overlay" id="fmGrow"><div class="fm-grow-inner">
+  <div class="fm-grow-icon" id="fmGrowIcon"><span class="fm-spinner"></span></div>
+  <div class="fm-grow-title" id="fmGrowTitle">Confirming</div>
+  <p class="fm-grow-sub" id="fmGrowSub">Hold tight — placing your order.</p>
+  <button type="button" class="btn btn--accent fm-grow-close" id="fmGrowClose" style="display:none">Continue</button>
+</div></div>
+<script>
+(function(){
+  function ready(fn){ if(document.readyState!='loading') fn(); else document.addEventListener('DOMContentLoaded',fn); }
+  function spinnerHTML(){ return '<span class="fm-spinner-check"><span class="fm-spinner" aria-hidden="true"></span><span>Processing</span></span>'; }
+  function checkHTML(label){ return '<span class="fm-spinner-check"><span class="fm-check" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M7 12.5l3.2 3.2L17.5 8.8"></path></svg></span><span>'+label+'</span></span>'; }
+
+  function showGrow(fromEl){
+    const ov=document.getElementById('fmGrow');
+    const icon=document.getElementById('fmGrowIcon');
+    const title=document.getElementById('fmGrowTitle');
+    const sub=document.getElementById('fmGrowSub');
+    const close=document.getElementById('fmGrowClose');
+    close.style.display='none';
+    title.textContent='Confirming';
+    sub.textContent='Hold tight — placing your order.';
+    icon.innerHTML='<span class="fm-spinner"></span>';
+    const r=fromEl.getBoundingClientRect();
+    ov.style.left=r.left+'px'; ov.style.top=r.top+'px'; ov.style.width=r.width+'px'; ov.style.height=r.height+'px';
+    ov.style.borderRadius='28px';
+    ov.classList.remove('active');
+    ov.offsetHeight;
+    ov.classList.add('active');
+    close.onclick=function(){ ov.classList.remove('active'); ov.style.opacity='0'; setTimeout(function(){ov.style.opacity=''; ov.style.left='';ov.style.top='';ov.style.width='';ov.style.height='';},350); };
+    return {
+      success: function(msg){ icon.innerHTML=checkHTML(''); var sc=icon.querySelector('.fm-spinner-check'); if(sc) sc.style.justifyContent='center'; title.textContent='Order placed'; sub.textContent=msg||'Your feast is confirmed. Track it in Orders.'; close.style.display='inline-flex'; },
+      fail: function(){ ov.classList.remove('active'); ov.style.opacity=''; }
+    };
+  }
+
+  function attachHold(btn){
+    if(btn.__fmHold) return; btn.__fmHold=true;
+    btn.classList.add('fm-hold');
+    var progress=0, raf=null, start=0, holding=false, done=false;
+    var duration=700;
+    function setP(p){ progress=Math.max(0,Math.min(1,p)); btn.style.setProperty('--fm-fill',(progress*100)+'%'); }
+    function complete(){ if(done) return; done=true; holding=false; cancelAnimationFrame(raf); setP(1); btn.classList.add('fm-hold--done');
+      var old=btn.innerHTML; btn.innerHTML=checkHTML('Added');
+      setTimeout(function(){ btn.innerHTML=old; btn.classList.remove('fm-hold--done'); setP(0); done=false; }, 900);
+      btn.__fmHoldFiring=true; btn.click(); btn.__fmHoldFiring=false;
+    }
+    function frame(ts){ if(!holding) return; var p=Math.min(1,(ts-start)/duration); setP(p); if(p>=1){ complete(); } else { raf=requestAnimationFrame(frame); } }
+    function down(e){ if(btn.__fmHoldFiring || done) return; if(e.button!==undefined && e.button!==0) return; holding=true; start=performance.now(); cancelAnimationFrame(raf); raf=requestAnimationFrame(frame); e.preventDefault(); }
+    function up(){ if(!holding) return; holding=false; cancelAnimationFrame(raf); if(progress<1){ var from=progress, t0=performance.now(); var back=function(ts){ var p=Math.min(1,(ts-t0)/180); setP(from*(1-p)); if(p<1 && !holding) requestAnimationFrame(back); }; requestAnimationFrame(back); } }
+    btn.addEventListener('pointerdown',down);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+    btn.addEventListener('click', function(e){ if(btn.__fmHoldFiring) return; if(!done && progress < 1){ e.preventDefault(); e.stopImmediatePropagation(); if(!holding){ holding=true; start=performance.now()-(duration*0.85); raf=requestAnimationFrame(frame); } } }, true);
+  }
+
+  function scanHolds(){ document.querySelectorAll('button.btn--add').forEach(attachHold); }
+
+  function buildSlider(realBtn){
+    if(realBtn.__fmSlider) return realBtn.__fmSlider;
+    var wrap=document.createElement('div'); wrap.className='fm-slide-wrap';
+    wrap.innerHTML='<p class="fm-slide-label">Slide to confirm order</p><div class="fm-slide"><div class="fm-slide-fill"></div><div class="fm-slide-text">Slide to place order →</div><div class="fm-slide-thumb" role="button" aria-label="Slide to confirm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div></div>';
+    var track=wrap.querySelector('.fm-slide');
+    var fill=wrap.querySelector('.fm-slide-fill');
+    var thumb=wrap.querySelector('.fm-slide-thumb');
+    var text=wrap.querySelector('.fm-slide-text');
+    var dragging=false, startX=0, cur=0, max=0;
+    function metrics(){ var tr=track.getBoundingClientRect(); var tw=thumb.getBoundingClientRect(); max=tr.width - tw.width - 8; return max; }
+    function setX(x){ max=metrics(); cur=Math.max(0, Math.min(max, x)); thumb.style.transform='translateX('+cur+'px)'; fill.style.width=(cur+54)+'px'; text.style.opacity = String(1 - Math.min(1, cur/(max*0.7))); }
+    function onDown(e){ if(realBtn.disabled) return; dragging=true; startX=(e.touches?e.touches[0].clientX:e.clientX) - cur; thumb.style.transition='none'; fill.style.transition='none'; e.preventDefault(); }
+    function onMove(e){ if(!dragging) return; var x=(e.touches?e.touches[0].clientX:e.clientX)-startX; setX(x); }
+    function resetSlider(){ track.classList.remove('done'); setX(0); }
+    function resetLater(){ setTimeout(resetSlider, 1200); }
+    function trigger(){
+      var grow = showGrow(track);
+      realBtn.__fmSlideFiring=true;
+      var form=realBtn.closest('form');
+      if(form && form.requestSubmit) form.requestSubmit(realBtn); else realBtn.click();
+      realBtn.__fmSlideFiring=false;
+      var resolved=false;
+      function ok(){ if(resolved) return; resolved=true; obs.disconnect(); clearInterval(poll); clearTimeout(fallback); grow.success('Your feast is confirmed. Track it in Orders.'); resetLater(); }
+      function fail(){ if(resolved) return; resolved=true; obs.disconnect(); clearInterval(poll); clearTimeout(fallback); grow.fail(); resetSlider(); }
+      var obs=new MutationObserver(function(){
+        if(document.querySelector('.toast--success')) { ok(); return; }
+        if(document.querySelector('.alert--error')) { fail(); return; }
+        if(!document.body.contains(realBtn) && location.pathname !== '/cart') { ok(); return; }
+      });
+      obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true});
+      var poll=setInterval(function(){ if(!document.body.contains(realBtn) && location.pathname !== '/cart'){ ok(); } }, 300);
+      var fallback=setTimeout(function(){ if(!resolved){ if(!document.querySelector('.alert--error')) ok(); else fail(); } }, 5000);
+    }
+    function onUp(){ if(!dragging) return; dragging=false; thumb.style.transition='transform .25s ease'; fill.style.transition='width .25s ease'; if(cur >= metrics()*0.92){ setX(metrics()); track.classList.add('done'); trigger(); } else { setX(0); } }
+    thumb.addEventListener('mousedown',onDown);
+    thumb.addEventListener('touchstart',onDown,{passive:false});
+    window.addEventListener('mousemove',onMove);
+    window.addEventListener('touchmove',onMove,{passive:false});
+    window.addEventListener('mouseup',onUp);
+    window.addEventListener('touchend',onUp);
+    realBtn.__fmSlider=wrap;
+    return wrap;
+  }
+
+  function scanSlide(){
+    document.querySelectorAll('button.btn--wide[type="submit"]').forEach(function(btn){
+      var txt=(btn.textContent||'').toLowerCase();
+      if(txt.indexOf('place order')===-1 && txt.indexOf('placing')===-1) return;
+      if(btn.__fmSlideAttached) return;
+      var form=btn.closest('form');
+      if(!form) return;
+      if(!form.querySelector('textarea')) return;
+      btn.__fmSlideAttached=true;
+      var slider=buildSlider(btn);
+      if(!slider.isConnected){ btn.style.display='none'; btn.insertAdjacentElement('afterend', slider); }
+      function sync(){ var dis=btn.disabled; slider.style.opacity=dis?'.55':'1'; slider.style.pointerEvents=dis?'none':'auto'; var t=slider.querySelector('.fm-slide-text'); if(t) t.textContent = dis && (btn.textContent||'').toLowerCase().indexOf('placing')>-1 ? 'Placing order…' : 'Slide to place order →'; }
+      sync();
+      var mo=new MutationObserver(sync); mo.observe(btn,{attributes:true,childList:true,subtree:true,characterData:true});
+    });
+  }
+
+  function scanAll(){ scanHolds(); scanSlide(); }
+  ready(function(){
+    scanAll();
+    var obs=new MutationObserver(function(){ scanAll(); });
+    obs.observe(document.body,{childList:true,subtree:true});
+  });
+})();
+</script>
+
+</body>
 </html>
