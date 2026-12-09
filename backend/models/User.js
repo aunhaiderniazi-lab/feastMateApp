@@ -14,7 +14,17 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: [true, 'Password is required']
+        // Google-only accounts have no local password.
+        required: [function () { return !this.googleId; }, 'Password is required']
+    },
+    googleId: {
+        type: String,
+        index: { unique: true, sparse: true }
+    },
+    provider: {
+        type: String,
+        enum: ['local', 'google'],
+        default: 'local'
     },
     role: {
         type: String,

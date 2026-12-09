@@ -1,7 +1,36 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { signInWithPopup } from 'firebase/auth';
 import api, { errorMessage } from '../api';
 import { useAuth, useToast } from '../store';
+import { auth, googleProvider, isFirebaseConfigured } from '../firebase';
+
+const firebaseMessage = (error) => {
+  switch (error?.code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return '';
+    case 'auth/popup-blocked':
+      return 'Your browser blocked the sign-in popup. Allow popups for this site and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Google sign-in is not enabled in Firebase yet. Turn it on under Authentication > Sign-in method.';
+    case 'auth/unauthorized-domain':
+      return 'This address is not authorized in Firebase. Add localhost and 127.0.0.1 under Authentication > Settings > Authorized domains.';
+    case 'auth/invalid-api-key':
+      return 'The Firebase API key looks wrong. Check frontend/.env.';
+    default:
+      return errorMessage(error);
+  }
+};
+
+const GoogleMark = () => (
+  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.8 6.1C12.3 13.3 17.7 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.1 24.6c0-1.6-.1-3.1-.4-4.6H24v9.1h12.4c-.5 2.9-2.1 5.3-4.5 6.9l7.1 5.5c4.2-3.9 6.6-9.6 6.6-16.9z" />
+    <path fill="#FBBC05" d="M10.4 28.7a14.6 14.6 0 0 1 0-9.4l-7.8-6.1a24 24 0 0 0 0 21.6l7.8-6.1z" />
+    <path fill="#34A853" d="M24 48c6.2 0 11.5-2.1 15.3-5.7l-7.1-5.5c-2 1.4-4.6 2.2-8.2 2.2-6.3 0-11.7-3.8-13.6-9.1l-7.8 6.1C6.5 42.6 14.6 48 24 48z" />
+  </svg>
+);
 
 export default function Auth() {
   const location = useLocation();
@@ -41,6 +70,29 @@ export default function Auth() {
     }
   };
 
+  const googleSignIn = async () => {
+    setError('');
+    if (!isFirebaseConfigured) {
+      setError('Google sign-in is not configured yet. Add your Firebase keys to frontend/.env and restart the dev server.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const idToken = await result.user.getIdToken();
+      const { data } = await api.post('/api/auth/google', { idToken });
+      signIn(data);
+      toast(`Welcome, ${String(data.name).split(' ')[0]}.`, 'success');
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      const message = firebaseMessage(err);
+      if (message) setError(message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section className="auth">
       <div className="auth__panel">
@@ -51,6 +103,18 @@ export default function Auth() {
             ? 'You need an account to check out, track orders and join a group order.'
             : 'Your cart is saved either way. Sign in to check out.'}
         </p>
+
+        <button
+          type="button"
+          className="btn btn--wide btn--google"
+          onClick={googleSignIn}
+          disabled={busy}
+        >
+          <GoogleMark />
+          <span>Continue with Google</span>
+        </button>
+
+        <p className="auth__divider"><span>or use your email</span></p>
 
         <form className="form" onSubmit={submit}>
           {isRegister && (
