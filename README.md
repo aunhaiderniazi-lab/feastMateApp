@@ -103,7 +103,7 @@ cd backend; npm run seed    # (re)seed menu/admin manually
 ## API (summary)
 
 - `GET /health` · `POST /api/auth/register` · `POST /api/auth/login` · `POST /api/auth/google`
-- `GET /api/foods` · `POST/DELETE /api/foods` (admin)
+- `GET /api/foods` · `POST /api/foods/add` · `DELETE /api/foods/:id` (admin)
 - `POST /api/orders/place` · `GET /api/orders/user/:userId` · `GET /api/orders/all` (admin) · `PUT /api/orders/:id/status` (admin)
 - `POST /api/group-orders/rooms` (+ join/items/checkout)
 - `POST /api/chat/message`

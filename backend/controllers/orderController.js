@@ -76,7 +76,7 @@ const updateOrderStatus = async (req, res, next) => {
         if (!allowed.includes(status)) {
             return res.status(400).json({ message: 'Invalid order status' });
         }
-        const updatedOrder = await Order.findByIdAndUpdate(id, { status }, { new: true });
+        const updatedOrder = await Order.findByIdAndUpdate(id, { status }, { returnDocument: 'after' });
         if (!updatedOrder) {
             return res.status(404).json({ message: 'Order not found' });
         }
