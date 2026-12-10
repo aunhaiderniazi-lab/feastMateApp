@@ -27,7 +27,7 @@ A full-stack food ordering web app: **React (Vite) frontend + Express/MongoDB AP
 
 ## Quick start (Windows, simplest)
 
-**Prerequisite:** Node.js 18+.
+**Prerequisite:** Node.js 20.19+.
 
 1. Clone and install:
    ```powershell
