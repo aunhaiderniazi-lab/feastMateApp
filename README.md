@@ -113,6 +113,12 @@ cd backend; npm run seed    # (re)seed menu/admin manually
 - `.env` files and service-account keys are gitignored — keep secrets out of git.
 - The in-memory dev DB is ephemeral; auto-seed restores the menu on each start.
 
+## Author
+
+Aun Haider Niazi, BS Information Engineering Technology, Foundation University Islamabad (FUSST)
+
+Built for the Mobile & Web Application Development (MAD) course.
+
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT License. See [LICENSE](LICENSE).
