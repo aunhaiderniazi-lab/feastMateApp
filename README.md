@@ -4,7 +4,7 @@ A full-stack food ordering web app: **React (Vite) frontend + Express/MongoDB AP
 
 > Repo: https://github.com/aunhaiderniazi-lab/feastMateApp
 
-![FeastMate home page](docs/screenshot.png)
+![FeastMate home page](docs/screenshot.jpg)
 
 ## What's inside
 
